@@ -16,7 +16,7 @@ public final class EventCoordinator {
    }
 
    public static boolean isQuietPeriodOver() {
-      long cooldownTicks = ((Integer)HauntedCoreConfig.GLOBAL_COOLDOWN_SECONDS.get()).intValue() * 20L;
+      long cooldownTicks = HauntedCoreConfig.getGlobalCooldownSeconds() * 20L;
       return tickCounter - lastEventTick >= cooldownTicks;
    }
 
@@ -25,8 +25,17 @@ public final class EventCoordinator {
    }
 
    public static boolean isServerQuietPeriodOver(long gameTime) {
-      long cooldownTicks = ((Integer)HauntedCoreConfig.GLOBAL_COOLDOWN_SECONDS.get()).intValue() * 20L;
-      return gameTime - lastServerEventGameTime >= cooldownTicks;
+      int seconds = HauntedCoreConfig.getGlobalCooldownSeconds();
+      return gameTime - lastServerEventGameTime >= seconds * 20L;
+   }
+
+   public static long getServerCooldownRemainingTicks(long gameTime) {
+      if (lastServerEventGameTime == NEVER) {
+         return 0L;
+      }
+      long required = HauntedCoreConfig.getGlobalCooldownSeconds() * 20L;
+      long elapsed = gameTime - lastServerEventGameTime;
+      return Math.max(0L, required - elapsed);
    }
 
    public static void tick() {
@@ -36,6 +45,9 @@ public final class EventCoordinator {
    public static void resetSession() {
       tickCounter = 0L;
       lastEventTick = -4611686018427387904L;
-      lastServerEventGameTime = -4611686018427387904L;
+   }
+
+   public static void resetServerSession() {
+      lastServerEventGameTime = NEVER;
    }
 }

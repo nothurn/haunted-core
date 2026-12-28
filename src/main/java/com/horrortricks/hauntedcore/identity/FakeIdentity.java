@@ -1,5 +1,6 @@
 package com.horrortricks.hauntedcore.identity;
 
+import com.horrortricks.hauntedcore.HauntedCoreConfig;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -49,6 +50,72 @@ public final class FakeIdentity {
       }
 
       return cachedName;
+   }
+
+   /**
+    * Generates a fresh fake identity on the server that NEVER collides (case-insensitively)
+    * with any real player currently online, honoring optional customFakeNames from HauntedCoreConfig.
+    */
+   public static String generateUnique(RandomSource random, java.util.Collection<String> onlinePlayerNames) {
+      return generateUnique(
+         random,
+         onlinePlayerNames,
+         HauntedCoreConfig.getCustomFakeNames(),
+         HauntedCoreConfig.isUseOnlyCustomFakeNames()
+      );
+   }
+
+   public static String generateUnique(
+      RandomSource random,
+      java.util.Collection<String> onlinePlayerNames,
+      List<String> customNames,
+      boolean onlyCustom
+   ) {
+      List<String> online = new ArrayList<>();
+      if (onlinePlayerNames != null) {
+         for (String name : onlinePlayerNames) {
+            if (name != null && !name.isBlank()) {
+               online.add(name.trim());
+            }
+         }
+      }
+      List<String> validCustom = new ArrayList<>();
+      if (customNames != null) {
+         for (String c : customNames) {
+            if (c != null) {
+               String t = c.trim();
+               if (!t.isEmpty() && t.length() <= 32 && !collidesWithOnline(t, online)) {
+                  validCustom.add(t);
+               }
+            }
+         }
+      }
+      if (!validCustom.isEmpty() && (onlyCustom || random.nextBoolean())) {
+         return validCustom.get(random.nextInt(validCustom.size()));
+      }
+      for (int attempt = 0; attempt < 24; attempt++) {
+         String seed = online.isEmpty() ? null : online.get(random.nextInt(online.size()));
+         String candidate = generate(random, seed);
+         if (candidate != null && !candidate.isBlank() && candidate.length() <= 32 && !collidesWithOnline(candidate, online)) {
+            return candidate;
+         }
+      }
+      for (int attempt = 0; attempt < 16; attempt++) {
+         String fallback = "Unknown_" + (1000 + random.nextInt(9000));
+         if (!collidesWithOnline(fallback, online)) {
+            return fallback;
+         }
+      }
+      return "Player_" + Math.abs(random.nextInt(90000) + 10000);
+   }
+
+   private static boolean collidesWithOnline(String candidate, List<String> online) {
+      for (String name : online) {
+         if (name.equalsIgnoreCase(candidate)) {
+            return true;
+         }
+      }
+      return false;
    }
 
    public static boolean isGenerated() {
